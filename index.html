@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>High-Voltage Engineering | Portfolio</title>
+    <!-- Use Google Fonts for a technical aesthetic -->
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        /* --- 1. DESIGN TOKENS (The "DNA" of the app) --- */
+        :root {
+            /* Palette: Technical & Clean */
+            --bg-body: #f8f9fa;
+            --bg-surface: #ffffff;
+            --bg-glass: rgba(255, 255, 255, 0.85);
+            --text-main: #1a1a1a;
+            --text-muted: #666;
+            
+            /* EE Themed Accents */
+            --accent-primary: #0066cc; /* Circuit Blue */
+            --accent-secondary: #ff3366; /* Warning Red */
+            --accent-highlight: #ffcc00; /* High Voltage Yellow */
+            
+            /* Spacing & Layout */
+            --space-sm: 0.5rem;
+            --space-md: 1rem;
+            --space-lg: 2rem;
+            --radius: 12px;
+            --shadow-sm: 0 2px 8px rgba(0,0,0,0.05);
+            --shadow-lg: 0 10px 30px rgba(0,0,0,0.1);
+            
+            /* Animation Variables */
+            --ease-elastic: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        [data-theme="dark"] {
+            --bg-body: #0a0a0a;
+            --bg-surface: #161616;
+            --bg-glass: rgba(22, 22, 22, 0.85);
+            --text-main: #e0e0e0;
+            --text-muted: #a0a0a0;
+            --shadow-sm: 0 2px 8px rgba(0,0,0,0.3);
+            --shadow-lg: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        /* --- 2. GLOBAL RESET & TYPOGRAPHY --- */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-body);
+            color: var(--text-main);
+            transition: background 0.3s ease, color 0.3s ease;
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, .mono { font-family: 'JetBrains Mono', monospace; }
+
+        /* --- 3. COMPLEX LAYOUT STRUCTURES --- */
+        .app-shell {
+            display: grid;
+            grid-template-columns: 1fr;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Header with Glassmorphism */
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--bg-glass);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            padding: var(--space-md) var(--space-lg);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+        }
+
+        /* Hero Section with Canvas */
+        .hero-section {
+            position: relative;
+            height: 400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            overflow: hidden;
+            background: radial-gradient(circle at center, var(--bg-surface), var(--bg-body));
+        }
+
+        #oscilloscope-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.3;
+            pointer-events: none;
+        }
+
+        .hero-content {
+            z-index: 2;
+            animation: slideUp 0.8s var(--ease-elastic);
+        }
+
+        /* Controls Bar */
+        .controls-bar {
+            padding: var(--space-lg);
+            display: flex;
+            gap: var(--space-md);
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .filter-group {
+            display: flex;
+            gap: var(--space-sm);
+        }
+
+        /* Input Styling */
+        input[type="text"] {
+            padding: 0.8rem 1rem;
+            border-radius: var(--radius);
+            border: 2px solid rgba(0,0,0,0.1);
+            background: var(--bg-surface);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            transition: 0.2s;
+        }
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+        }
+
+        .btn {
+            padding: 0.6rem 1.2rem;
+            border: none;
+            background: var(--bg-surface);
+            color: var(--text-main);
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.2s;
+            border: 1px solid rgba(0,0,0,0.1);
+        }
+        .btn.active {
+            background: var(--accent-primary);
+            color: white;
+            border-color: var(--accent-primary);
+        }
+        .btn:hover { transform: translateY(-2px); }
+
+        /* The Grid (Masonry-like feel) */
+        .post-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: var(--space-lg);
+            padding: var(--space-lg);
+        }
+
+        /* Card Component */
+        .card {
+            background: var(--bg-surface);
+            border-radius: var(--radius);
+            padding: var(--space-lg);
+            box-shadow: var(--shadow-sm);
+            transition: transform 0.3s var(--ease-elastic), box-shadow 0.3s ease;
+            border-left: 4px solid var(--accent-primary);
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-sm);
+            cursor: pointer;
+            opacity: 0; /* Hidden initially for animation */
+            transform: translateY(30px);
+        }
+
+        .card:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .card-meta {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .chip {
+            background: rgba(0, 102, 204, 0.1);
+            color: var(--accent-primary);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: bold;
+        }
+
+        /* --- 4. ANIMATIONS (Scroll Observer Targets) --- */
+        .animate-in {
+            animation: fadeInUp 0.6s forwards;
+        }
+
+        @keyframes fadeInUp {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(50px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- 5. MODAL (Complex Layout) --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.open {
+            display: flex;
+            opacity: 1;
+        }
+
+        .modal-content {
+            background: var(--bg-surface);
+            width: 90%;
+            max-width: 800px;
+            max-height: 90vh;
+            overflow-y: auto;
+            border-radius: var(--radius);
+            padding: 3rem;
+            position: relative;
+            transform: scale(0.9);
+            transition: transform 0.3s var(--ease-elastic);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .modal-overlay.open .modal-content {
+            transform: scale(1);
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-muted);
+        }
+
+        /* Code block styling inside posts */
+        pre {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 1rem;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', monospace;
+            margin: 1rem 0;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="app-shell">
+        <header class="sticky-header">
+            <div class="brand">
+                <h3><span style="color:var(--accent-primary)">./</span>ENGINEER</h3>
+            </div>
+            <button id="theme-toggle" class="btn">Dark Mode</button>
+        </header>
+
+        <section class="hero-section">
+            <canvas id="oscilloscope-canvas"></canvas>
+            <div class="hero-content">
+                <h1 style="font-size: 3rem; margin-bottom: 1rem;">Electrical Research Log</h1>
+                <p style="color: var(--text-muted);">Analyzing signals, systems, and silicon.</p>
+            </div>
+        </section>
+
+        <main>
+            <div class="controls-bar">
+                <div class="filter-group" id="filter-container">
+                    <button class="btn active" data-filter="all">All Systems</button>
+                    <button class="btn" data-filter="VLSI">VLSI</button>
+                    <button class="btn" data-filter="DSP">DSP</button>
+                    <button class="btn" data-filter="Power">Power</button>
+                </div>
+                <input type="text" id="search-input" placeholder="Search logs (e.g. 'Fourier')...">
+            </div>
+
+            <div id="posts-container" class="post-grid">
+                <!-- Posts injected via JS -->
+            </div>
+        </main>
+        
+        <footer style="padding: 4rem; text-align: center; color: var(--text-muted);">
+            <p class="mono">Phase Shift: <span id="phase-val">0</span>rad</p>
+            <small>&copy; 2026 Final Year Portfolio</small>
+        </footer>
+    </div>
+
+    <!-- Modal Template -->
+    <div class="modal-overlay" id="read-modal">
+        <div class="modal-content">
+            <button class="close-modal">&times;</button>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 1. DATA LAYER (The "Backend")
+         * Typically this would come from an API. We mock it here.
+         */
+        const BLOG_DATA = [
+            {
+                id: 1,
+                title: "Optimizing FIR Filters on FPGA",
+                category: "VLSI",
+                date: "2026-02-14",
+                readTime: "5 min",
+                content: `
+                    <h3>Introduction</h3>
+                    <p>Finite Impulse Response (FIR) filters are a fundamental component in digital signal processing. Implementing them on FPGAs requires careful consideration of resource usage.</p>
+                    <h3>The Verilog Approach</h3>
+                    <p>Using a pipelined architecture allows us to achieve higher clock speeds.</p>
+                    <pre>
+module fir_filter(
+    input clk,
+    input [15:0] data_in,
+    output [15:0] data_out
+);
+    // Implementation details hidden
+endmodule
+                    </pre>
+                    <p>This implementation reduces lookup table usage by 15%.</p>
+                `
+            },
+            {
+                id: 2,
+                title: "Harmonic Distortion in Micro-Grids",
+                category: "Power",
+                date: "2026-02-10",
+                readTime: "8 min",
+                content: `<p>Inverter-based renewable energy sources introduce significant Total Harmonic Distortion (THD). This study analyzes the impact of active filtering.</p>`
+            },
+            {
+                id: 3,
+                title: "Fast Fourier Transform: A Visual Guide",
+                category: "DSP",
+                date: "2026-01-28",
+                readTime: "12 min",
+                content: `<p>Understanding the butterfly algorithm is crucial for efficient FFT implementation in embedded C.</p>`
+            },
+            {
+                id: 4,
+                title: "MOSFET Gate Driver Design",
+                category: "Power",
+                date: "2026-01-15",
+                readTime: "6 min",
+                content: `<p>Parasitic inductance in the gate loop can cause ringing. Here is how we mitigate it using snubber circuits.</p>`
+            },
+            {
+                id: 5,
+                title: "SystemVerilog Assertions for Verification",
+                category: "VLSI",
+                date: "2026-01-05",
+                readTime: "4 min",
+                content: `<p>Formal verification prevents costly silicon respins. Let's look at concurrent assertions.</p>`
+            },
+            {
+                id: 6,
+                title: "Kalman Filters in Drone Navigation",
+                category: "DSP",
+                date: "2025-12-20",
+                readTime: "10 min",
+                content: `<p>Sensor fusion between accelerometers and gyroscopes using Extended Kalman Filters.</p>`
+            }
+        ];
+
+        /**
+         * 2. STATE MANAGEMENT (The "Svelte-lite" Store)
+         * Instead of direct DOM manipulation everywhere, we update state, 
+         * and a listener updates the UI.
+         */
+        const state = {
+            posts: BLOG_DATA,
+            filter: 'all',
+            search: '',
+            darkMode: false
+        };
+
+        // DOM Elements
+        const container = document.getElementById('posts-container');
+        const filterBtns = document.querySelectorAll('.filter-group .btn');
+        const searchInput = document.getElementById('search-input');
+        const themeBtn = document.getElementById('theme-toggle');
+        const modal = document.getElementById('read-modal');
+        
+        /**
+         * 3. LOGIC & RENDER ENGINE
+         */
+        
+        // Filter Logic
+        function getFilteredPosts() {
+            return state.posts.filter(post => {
+                const matchesCategory = state.filter === 'all' || post.category === state.filter;
+                const matchesSearch = post.title.toLowerCase().includes(state.search.toLowerCase());
+                return matchesCategory && matchesSearch;
+            });
+        }
+
+        // Render Function (Re-runs on state change)
+        function render() {
+            const displayPosts = getFilteredPosts();
+            container.innerHTML = '';
+
+            if (displayPosts.length === 0) {
+                container.innerHTML = `<div style="grid-column: 1/-1; text-align: center; padding: 2rem;">No logs found matching criteria.</div>`;
+                return;
+            }
+
+            displayPosts.forEach((post, index) => {
+                const card = document.createElement('article');
+                card.className = 'card';
+                // Add staggered animation delay based on index
+                card.style.animationDelay = `${index * 100}ms`;
+                
+                card.innerHTML = `
+                    <div class="card-meta">
+                        <span class="chip">${post.category}</span>
+                        <span>${post.date}</span>
+                    </div>
+                    <h3>${post.title}</h3>
+                    <div class="card-meta" style="margin-top: auto;">
+                        <span><i class="mono">t_read</i>: ${post.readTime}</span>
+                        <span style="color:var(--accent-primary)">Read &rarr;</span>
+                    </div>
+                `;
+
+                // Modal Click Event
+                card.addEventListener('click', () => openModal(post));
+                
+                // Add to DOM
+                container.appendChild(card);
+            });
+
+            // Re-attach Intersection Observer to new elements
+            observeElements();
+        }
+
+        /**
+         * 4. INTERSECTION OBSERVER (Scroll Animations)
+         * This is the mathematical approach to visibility.
+         */
+        const observerOptions = {
+            threshold: 0.1, // Trigger when 10% of item is visible
+            rootMargin: "0px 0px -50px 0px" // Offset the trigger point slightly up
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('animate-in');
+                    observer.unobserve(entry.target); // Only animate once
+                }
+            });
+        }, observerOptions);
+
+        function observeElements() {
+            const cards = document.querySelectorAll('.card');
+            cards.forEach(card => observer.observe(card));
+        }
+
+        /**
+         * 5. EVENT HANDLERS
+         */
+        
+        // Filter Buttons
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                // UI Update
+                filterBtns.forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                
+                // State Update
+                state.filter = e.target.dataset.filter;
+                render();
+            });
+        });
+
+        // Search Input
+        searchInput.addEventListener('input', (e) => {
+            state.search = e.target.value;
+            render();
+        });
+
+        // Modal Logic
+        function openModal(post) {
+            const modalBody = document.getElementById('modal-body');
+            modalBody.innerHTML = `
+                <h2 style="font-size: 2rem; margin-bottom: 0.5rem; color: var(--accent-primary)">${post.title}</h2>
+                <p class="mono" style="color: var(--text-muted); margin-bottom: 2rem;">
+                    // ${post.category} -- ${post.date}
+                </p>
+                <div style="line-height: 1.6; font-size: 1.1rem;">
+                    ${post.content}
+                </div>
+            `;
+            modal.classList.add('open');
+            document.body.style.overflow = 'hidden'; // Prevent background scrolling
+        }
+
+        document.querySelector('.close-modal').addEventListener('click', () => {
+            modal.classList.remove('open');
+            document.body.style.overflow = 'auto';
+        });
+
+        // Close on clicking overlay
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                modal.classList.remove('open');
+                document.body.style.overflow = 'auto';
+            }
+        });
+
+        // Dark Mode Logic
+        themeBtn.addEventListener('click', () => {
+            state.darkMode = !state.darkMode;
+            document.documentElement.setAttribute('data-theme', state.darkMode ? 'dark' : 'light');
+            themeBtn.textContent = state.darkMode ? "Light Mode" : "Dark Mode";
+        });
+
+        /**
+         * 6. CANVAS ANIMATION (The "Oscilloscope")
+         * A sine wave animation to add EE flair.
+         */
+        const canvas = document.getElementById('oscilloscope-canvas');
+        const ctx = canvas.getContext('2d');
+        let phase = 0;
+
+        function resizeCanvas() {
+            canvas.width = canvas.parentElement.offsetWidth;
+            canvas.height = canvas.parentElement.offsetHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.beginPath();
+            
+            // Theme-aware color
+            const color = getComputedStyle(document.documentElement).getPropertyValue('--accent-primary').trim();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+
+            const width = canvas.width;
+            const height = canvas.height;
+            const amplitude = 50;
+            const frequency = 0.02;
+
+            for (let x = 0; x < width; x++) {
+                // Math: y = A * sin(kx + phase)
+                const y = height / 2 + amplitude * Math.sin(x * frequency + phase);
+                ctx.lineTo(x, y);
+            }
+            
+            ctx.stroke();
+            phase += 0.05; // Speed of animation
+            
+            // Update Footer Stat
+            if(Math.floor(phase * 10) % 10 === 0) {
+                document.getElementById('phase-val').innerText = (phase % (2*Math.PI)).toFixed(2);
+            }
+
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        // Initial Render
+        render();
+
+    </script>
+</body>
+</html>
