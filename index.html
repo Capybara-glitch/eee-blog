@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>High-Voltage Engineering | Portfolio</title>
+    <!-- Use Google Fonts for a technical aesthetic -->
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        /* --- 1. DESIGN TOKENS (The "DNA" of the app) --- */
+        :root {
+            /* Palette: Technical & Clean */
+            --bg-body: #f8f9fa;
+            --bg-surface: #ffffff;
+            --bg-glass: rgba(255, 255, 255, 0.85);
+            --text-main: #1a1a1a;
+            --text-muted: #666;
+            
+            /* EE Themed Accents */
+            --accent-primary: #0066cc; /* Circuit Blue */
+            --accent-secondary: #ff3366; /* Warning Red */
+            --accent-highlight: #ffcc00; /* High Voltage Yellow */
+            
+            /* Spacing & Layout */
+            --space-sm: 0.5rem;
+            --space-md: 1rem;
+            --space-lg: 2rem;
+            --radius: 12px;
+            --shadow-sm: 0 2px 8px rgba(0,0,0,0.05);
+            --shadow-lg: 0 10px 30px rgba(0,0,0,0.1);
+            
+            /* Animation Variables */
+            --ease-elastic: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        [data-theme="dark"] {
+            --bg-body: #0a0a0a;
+            --bg-surface: #161616;
+            --bg-glass: rgba(22, 22, 22, 0.85);
+            --text-main: #e0e0e0;
+            --text-muted: #a0a0a0;
+            --shadow-sm: 0 2px 8px rgba(0,0,0,0.3);
+            --shadow-lg: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        /* --- 2. GLOBAL RESET & TYPOGRAPHY --- */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-body);
+            color: var(--text-main);
+            transition: background 0.3s ease, color 0.3s ease;
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, .mono { font-family: 'JetBrains Mono', monospace; }
+
+        /* --- 3. COMPLEX LAYOUT STRUCTURES --- */
+        .app-shell {
+            display: grid;
+            grid-template-columns: 1fr;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Header with Glassmorphism */
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--bg-glass);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            padding: var(--space-md) var(--space-lg);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+        }
+
+        /* Hero Section with Canvas */
+        .hero-section {
+            position: relative;
+            height: 400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            overflow: hidden;
+            background: radial-gradient(circle at center, var(--bg-surface), var(--bg-body));
+        }
+
+        #oscilloscope-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.3;
+            pointer-events: none;
+        }
+
+        .hero-content {
+            z-index: 2;
+            animation: slideUp 0.8s var(--ease-elastic);
+        }
+
+        /* Controls Bar */
+        .controls-bar {
+            padding: var(--space-lg);
+            display: flex;
+            gap: var(--space-md);
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .filter-group {
+            display: flex;
+            gap: var(--space-sm);
+        }
+
+        /* Input Styling */
+        input[type="text"] {
+            padding: 0.8rem 1rem;
+            border-radius: var(--radius);
+            border: 2px solid rgba(0,0,0,0.1);
+            background: var(--bg-surface);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            transition: 0.2s;
+        }
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+        }
+
+        .btn {
+            padding: 0.6rem 1.2rem;
+            border: none;
+            background: var(--bg-surface);
+            color: var(--text-main);
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.2s;
+            border: 1px solid rgba(0,0,0,0.1);
+        }
+        .btn.active {
+            background: var(--accent-primary);
+            color: white;
+            border-color: var(--accent-primary);
+        }
+        .btn:hover { transform: translateY(-2px); }
+
+        /* The Grid (Masonry-like feel) */
+        .post-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: var(--space-lg);
+            padding: var(--space-lg);
+        }
+
+        /* Card Component */
+        .card {
+            background: var(--bg-surface);
+            border-radius: var(--radius);
+            padding: var(--space-lg);
+            box-shadow: var(--shadow-sm);
+            transition: transform 0.3s var(--ease-elastic), box-shadow 0.3s ease;
+            border-left: 4px solid var(--accent-primary);
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-sm);
+            cursor: pointer;
+            opacity: 0; /* Hidden initially for animation */
+            transform: translateY(30px);
+        }
+
+        .card:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .card-meta {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .chip {
+            background: rgba(0, 102, 204, 0.1);
+            color: var(--accent-primary);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: bold;
+        }
+
+        /* --- 4. ANIMATIONS (Scroll Observer Targets) --- */
+        .animate-in {
+            animation: fadeInUp 0.6s forwards;
+        }
+
+        @keyframes fadeInUp {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(50px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- 5. MODAL (Complex Layout) --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.open {
+            display: flex;
+            opacity: 1;
+        }
+
+        .modal-content {
+            background: var(--bg-surface);
+            width: 90%;
+            max-width: 800px;
+            max-height: 90vh;
+            overflow-y: auto;
+            border-radius: var(--radius);
+            padding: 3rem;
+            position: relative;
+            transform: scale(0.9);
+            transition: transform 0.3s var(--ease-elastic);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .modal-overlay.open .modal-content {
+            transform: scale(1);
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-muted);
+        }
+
+        /* Code & Math Styling */
+        pre {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 1rem;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', monospace;
+            margin: 1rem 0;
+        }
+        
+        .math-block {
+            background: rgba(0,0,0,0.03);
+            padding: 1rem;
+            border-left: 3px solid var(--accent-secondary);
+            font-family: 'Times New Roman', serif;
+            font-style: italic;
+            margin: 1rem 0;
+            font-size: 1.1rem;
+        }
+
+        .post-canvas {
+            width: 100%;
+            height: 250px;
+            background: #111;
+            border-radius: 8px;
+            margin: 1rem 0;
+            border: 1px solid #333;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="app-shell">
+        <header class="sticky-header">
+            <div class="brand">
+                <h3><span style="color:var(--accent-primary)">./</span>ENGINEER</h3>
+            </div>
+            <button id="theme-toggle" class="btn">Dark Mode</button>
+        </header>
+
+        <section class="hero-section">
+            <canvas id="oscilloscope-canvas"></canvas>
+            <div class="hero-content">
+                <h1 style="font-size: 3rem; margin-bottom: 1rem;">Electrical Research Log</h1>
+                <p style="color: var(--text-muted);">Analyzing signals, systems, and silicon.</p>
+            </div>
+        </section>
+
+        <main>
+            <div class="controls-bar">
+                <div class="filter-group" id="filter-container">
+                    <button class="btn active" data-filter="all">All Systems</button>
+                    <button class="btn" data-filter="VLSI">VLSI</button>
+                    <button class="btn" data-filter="DSP">DSP</button>
+                    <button class="btn" data-filter="Power">Power</button>
+                </div>
+                <input type="text" id="search-input" placeholder="Search logs (e.g. 'Fourier')...">
+            </div>
+
+            <div id="posts-container" class="post-grid">
+                <!-- Posts injected via JS -->
+            </div>
+        </main>
+        
+        <footer style="padding: 4rem; text-align: center; color: var(--text-muted);">
+            <p class="mono">Phase Shift: <span id="phase-val">0</span>rad</p>
+            <small>&copy; 2026 Final Year Portfolio</small>
+        </footer>
+    </div>
+
+    <!-- Modal Template -->
+    <div class="modal-overlay" id="read-modal">
+        <div class="modal-content">
+            <button class="close-modal">&times;</button>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 1. DATA LAYER (The "Backend")
+         * Enhanced with formulas, code, and canvas identifiers for real-time rendering.
+         */
+        const BLOG_DATA = [
+            {
+                id: 1,
+                title: "Optimizing FIR Filters on FPGA",
+                category: "VLSI",
+                date: "2026-02-14",
+                readTime: "5 min",
+                content: `
+                    <h3>Introduction</h3>
+                    <p>Finite Impulse Response (FIR) filters are inherently stable and offer linear phase. The output sequence <i>y[n]</i> is a weighted sum of the current and past input samples.</p>
+                    
+                    <div class="math-block">
+                        $$ y[n] = \sum_{k=0}^{M} b_k \cdot x[n-k] $$
+                    </div>
+                    
+                    <h3>Visualization: Moving Average Step Response</h3>
+                    <p>Below is a simulation of a 5-tap moving average filter processing a noisy step input. Notice the smoothing effect (red) on the raw signal (blue).</p>
+                    <canvas id="canvas-post-1" class="post-canvas"></canvas>
+
+                    <h3>Resource Optimization</h3>
+                    <p>By exploiting symmetry in coefficients ($b_k = b_{M-k}$), we can reduce multipliers by 50% using pre-adders.</p>
+                    <pre>
+// Symmetric Pre-adder architecture
+always @(posedge clk) begin
+    sum_taps <= (data_in_head + data_in_tail);
+    mult_out <= sum_taps * coeff;
+end
+                    </pre>
+                `
+            },
+            {
+                id: 2,
+                title: "Harmonic Distortion in Micro-Grids",
+                category: "Power",
+                date: "2026-02-10",
+                readTime: "8 min",
+                content: `
+                    <h3>Total Harmonic Distortion (THD)</h3>
+                    <p>Non-linear loads inject harmonics. In this analysis, we look at the impact of a significant 3rd harmonic component.</p>
+                    
+                    <div class="math-block">
+                         $$ V(t) = V_1 \sin(\omega t) + V_3 \sin(3\omega t) $$
+                    </div>
+                    
+                    <p>The THD is calculated as:</p>
+                    <div class="math-block">
+                        $$ THD = \frac{\sqrt{\sum_{n=2}^{\infty} V_n^2}}{V_1} $$
+                    </div>
+
+                    <h3>Waveform Analysis</h3>
+                    <p>The graph below plots a pure 50Hz sine wave (grey) against one with 20% 3rd harmonic injection (yellow). Note the "flat-topping" effect.</p>
+                    <canvas id="canvas-post-2" class="post-canvas"></canvas>
+                `
+            },
+            {
+                id: 4,
+                title: "RLC Transient Response & Damping",
+                category: "Power",
+                date: "2026-01-15",
+                readTime: "6 min",
+                content: `
+                    <h3>Gate Drive Ringing</h3>
+                    <p>Parasitic inductance in MOSFET gate loops forms an RLC circuit. The damping ratio $\zeta$ determines if the gate voltage rings (overshoots) or rises smoothly.</p>
+                    
+                    <div class="math-block">
+                        $$ \zeta = \frac{R}{2} \sqrt{\frac{C}{L}} $$
+                    </div>
+                    
+                    <h3>Underdamped Response Simulation</h3>
+                    <p>Visualizing the step response when $\zeta < 1$. The overshoot can inadvertently trigger the MOSFET or exceed $V_{GS}$ ratings.</p>
+                    <canvas id="canvas-post-4" class="post-canvas"></canvas>
+                `
+            },
+            {
+                id: 3,
+                title: "Fast Fourier Transform Logic",
+                category: "DSP",
+                date: "2026-01-28",
+                readTime: "12 min",
+                content: `<p>The Cooley-Tukey algorithm breaks a DFT of size N into two interleaved DFTs of size N/2. The core operation is the 'Butterfly':</p>
+                <div class="math-block">$$ X_k = E_k + W_N^k O_k $$</div>
+                <p>Where $W_N$ is the twiddle factor $e^{-j2\pi/N}$.</p>`
+            },
+            {
+                id: 5,
+                title: "SystemVerilog Assertions (SVA)",
+                category: "VLSI",
+                date: "2026-01-05",
+                readTime: "4 min",
+                content: `<p>Verifying a request-grant protocol:</p>
+                <pre>
+property req_grant;
+  @(posedge clk) req |-> ##[1:3] gnt;
+endproperty
+assert property(req_grant);
+                </pre>`
+            }
+        ];
+
+        /**
+         * 2. STATE MANAGEMENT 
+         */
+        const state = {
+            posts: BLOG_DATA,
+            filter: 'all',
+            search: '',
+            darkMode: false
+        };
+
+        const container = document.getElementById('posts-container');
+        const filterBtns = document.querySelectorAll('.filter-group .btn');
+        const searchInput = document.getElementById('search-input');
+        const themeBtn = document.getElementById('theme-toggle');
+        const modal = document.getElementById('read-modal');
+        
+        /**
+         * 3. LOGIC & RENDER ENGINE
+         */
+        
+        function getFilteredPosts() {
+            return state.posts.filter(post => {
+                const matchesCategory = state.filter === 'all' || post.category === state.filter;
+                const matchesSearch = post.title.toLowerCase().includes(state.search.toLowerCase());
+                return matchesCategory && matchesSearch;
+            });
+        }
+
+        function render() {
+            const displayPosts = getFilteredPosts();
+            container.innerHTML = '';
+
+            if (displayPosts.length === 0) {
+                container.innerHTML = `<div style="grid-column: 1/-1; text-align: center; padding: 2rem;">No logs found matching criteria.</div>`;
+                return;
+            }
+
+            displayPosts.forEach((post, index) => {
+                const card = document.createElement('article');
+                card.className = 'card';
+                card.style.animationDelay = `${index * 100}ms`;
+                
+                card.innerHTML = `
+                    <div class="card-meta">
+                        <span class="chip">${post.category}</span>
+                        <span>${post.date}</span>
+                    </div>
+                    <h3>${post.title}</h3>
+                    <div class="card-meta" style="margin-top: auto;">
+                        <span><i class="mono">t_read</i>: ${post.readTime}</span>
+                        <span style="color:var(--accent-primary)">Read &rarr;</span>
+                    </div>
+                `;
+
+                card.addEventListener('click', () => openModal(post));
+                container.appendChild(card);
+            });
+
+            observeElements();
+        }
+
+        /**
+         * 4. WAVEFORM RENDERERS (Math Visualizations)
+         * This object holds the functions to draw graphs for specific posts.
+         */
+        const postRenderers = {
+            // Post 1: FIR Filter Simulation
+            1: (canvasId) => {
+                const cvs = document.getElementById(canvasId);
+                if(!cvs) return;
+                const ctx = cvs.getContext('2d');
+                cvs.width = cvs.clientWidth;
+                cvs.height = 250;
+                const w = cvs.width, h = cvs.height;
+
+                // Data Generation
+                const points = 100;
+                const input = new Array(points).fill(0).map((_, i) => (i > 20 && i < 60) ? 0.8 + Math.random()*0.2 : Math.random()*0.1);
+                
+                // Moving Average (5-tap)
+                const output = [];
+                for(let i=0; i<points; i++) {
+                    let sum = 0;
+                    for(let k=0; k<5; k++) {
+                        if(i-k >= 0) sum += input[i-k];
+                    }
+                    output.push(sum/5);
+                }
+
+                // Drawing
+                ctx.clearRect(0,0,w,h);
+                
+                // Draw Input (Blue)
+                ctx.strokeStyle = '#0066cc';
+                ctx.beginPath();
+                for(let i=0; i<points; i++) {
+                    const x = (i/points) * w;
+                    const y = h - (input[i] * h * 0.8) - 10;
+                    i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+                }
+                ctx.stroke();
+
+                // Draw Output (Red)
+                ctx.strokeStyle = '#ff3366';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                for(let i=0; i<points; i++) {
+                    const x = (i/points) * w;
+                    const y = h - (output[i] * h * 0.8) - 10;
+                    i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+                }
+                ctx.stroke();
+            },
+
+            // Post 2: Harmonic Distortion
+            2: (canvasId) => {
+                const cvs = document.getElementById(canvasId);
+                if(!cvs) return;
+                const ctx = cvs.getContext('2d');
+                cvs.width = cvs.clientWidth;
+                cvs.height = 250;
+                const w = cvs.width, h = cvs.height;
+                
+                ctx.clearRect(0,0,w,h);
+                const cy = h/2;
+
+                // Draw Pure Sine (Grey, dashed)
+                ctx.strokeStyle = '#555';
+                ctx.setLineDash([5, 5]);
+                ctx.beginPath();
+                for(let x=0; x<w; x++) {
+                    const t = (x/w) * Math.PI * 4; // 2 cycles
+                    const y = cy + Math.sin(t) * 80;
+                    x===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+                }
+                ctx.stroke();
+
+                // Draw Distorted (Yellow)
+                ctx.setLineDash([]);
+                ctx.strokeStyle = '#ffcc00';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                for(let x=0; x<w; x++) {
+                    const t = (x/w) * Math.PI * 4;
+                    // Fundamental + 3rd Harmonic (20%)
+                    const y = cy + (Math.sin(t) * 80) + (Math.sin(3*t) * 16); 
+                    x===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+                }
+                ctx.stroke();
+            },
+
+            // Post 4: Underdamped RLC
+            4: (canvasId) => {
+                const cvs = document.getElementById(canvasId);
+                if(!cvs) return;
+                const ctx = cvs.getContext('2d');
+                cvs.width = cvs.clientWidth;
+                cvs.height = 250;
+                const w = cvs.width, h = cvs.height;
+
+                ctx.clearRect(0,0,w,h);
+                
+                // Draw Step Target
+                ctx.strokeStyle = '#444';
+                ctx.setLineDash([5,5]);
+                ctx.beginPath();
+                ctx.moveTo(0, h-50);
+                ctx.lineTo(20, h-50);
+                ctx.lineTo(20, 50);
+                ctx.lineTo(w, 50);
+                ctx.stroke();
+
+                // Draw Response
+                ctx.setLineDash([]);
+                ctx.strokeStyle = '#00cc66'; // Green
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                
+                for(let x=0; x<w; x++) {
+                    if (x < 20) {
+                        ctx.lineTo(x, h-50);
+                        continue;
+                    }
+                    // Underdamped Physics: y(t) = 1 - e^(-zeta*wn*t) * ...
+                    const t = (x-20) * 0.15;
+                    const decay = Math.exp(-0.1 * t);
+                    const osc = Math.cos(t);
+                    const val = 1 - (decay * osc);
+                    
+                    const y = (h-50) - (val * (h-100)); // Scale to canvas
+                    ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+            }
+        };
+
+        // --- OBSERVERS & HANDLERS ---
+
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: "0px 0px -50px 0px"
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('animate-in');
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, observerOptions);
+
+        function observeElements() {
+            const cards = document.querySelectorAll('.card');
+            cards.forEach(card => observer.observe(card));
+        }
+
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                filterBtns.forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                state.filter = e.target.dataset.filter;
+                render();
+            });
+        });
+
+        searchInput.addEventListener('input', (e) => {
+            state.search = e.target.value;
+            render();
+        });
+
+        // MODAL LOGIC (Enhanced for Canvas)
+        function openModal(post) {
+            const modalBody = document.getElementById('modal-body');
+            
+            // 1. Inject HTML Content
+            modalBody.innerHTML = `
+                <h2 style="font-size: 2rem; margin-bottom: 0.5rem; color: var(--accent-primary)">${post.title}</h2>
+                <p class="mono" style="color: var(--text-muted); margin-bottom: 2rem;">
+                    // ${post.category} -- ${post.date}
+                </p>
+                <div style="line-height: 1.6; font-size: 1.1rem;">
+                    ${post.content}
+                </div>
+            `;
+            
+            modal.classList.add('open');
+            document.body.style.overflow = 'hidden';
+
+            // 2. Trigger Canvas Render if it exists
+            const renderer = postRenderers[post.id];
+            if (renderer) {
+                // Wait for DOM paint
+                requestAnimationFrame(() => {
+                    renderer(`canvas-post-${post.id}`);
+                });
+            }
+        }
+
+        document.querySelector('.close-modal').addEventListener('click', closeModal);
+        modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+
+        function closeModal() {
+            modal.classList.remove('open');
+            document.body.style.overflow = 'auto';
+        }
+
+        themeBtn.addEventListener('click', () => {
+            state.darkMode = !state.darkMode;
+            document.documentElement.setAttribute('data-theme', state.darkMode ? 'dark' : 'light');
+            themeBtn.textContent = state.darkMode ? "Light Mode" : "Dark Mode";
+        });
+
+        // --- OSCILLOSCOPE HEADER ---
+        const canvas = document.getElementById('oscilloscope-canvas');
+        const ctx = canvas.getContext('2d');
+        let phase = 0;
+
+        function resizeCanvas() {
+            canvas.width = canvas.parentElement.offsetWidth;
+            canvas.height = canvas.parentElement.offsetHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.beginPath();
+            const color = getComputedStyle(document.documentElement).getPropertyValue('--accent-primary').trim();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+
+            const width = canvas.width;
+            const height = canvas.height;
+            const amplitude = 50;
+            const frequency = 0.02;
+
+            for (let x = 0; x < width; x++) {
+                const y = height / 2 + amplitude * Math.sin(x * frequency + phase);
+                ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+            phase += 0.05;
+            
+            if(Math.floor(phase * 10) % 10 === 0) {
+                document.getElementById('phase-val').innerText = (phase % (2*Math.PI)).toFixed(2);
+            }
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        // Initial Render
+        render();
+
+    </script>
+</body>
+</html>
