@@ -261,7 +261,7 @@
             color: var(--text-muted);
         }
 
-        /* Code block styling inside posts */
+        /* Code & Math Styling */
         pre {
             background: #1e1e1e;
             color: #d4d4d4;
@@ -270,6 +270,25 @@
             overflow-x: auto;
             font-family: 'JetBrains Mono', monospace;
             margin: 1rem 0;
+        }
+        
+        .math-block {
+            background: rgba(0,0,0,0.03);
+            padding: 1rem;
+            border-left: 3px solid var(--accent-secondary);
+            font-family: 'Times New Roman', serif;
+            font-style: italic;
+            margin: 1rem 0;
+            font-size: 1.1rem;
+        }
+
+        .post-canvas {
+            width: 100%;
+            height: 250px;
+            background: #111;
+            border-radius: 8px;
+            margin: 1rem 0;
+            border: 1px solid #333;
         }
 
     </style>
@@ -325,7 +344,7 @@
     <script>
         /**
          * 1. DATA LAYER (The "Backend")
-         * Typically this would come from an API. We mock it here.
+         * Enhanced with formulas, code, and canvas identifiers for real-time rendering.
          */
         const BLOG_DATA = [
             {
@@ -336,19 +355,25 @@
                 readTime: "5 min",
                 content: `
                     <h3>Introduction</h3>
-                    <p>Finite Impulse Response (FIR) filters are a fundamental component in digital signal processing. Implementing them on FPGAs requires careful consideration of resource usage.</p>
-                    <h3>The Verilog Approach</h3>
-                    <p>Using a pipelined architecture allows us to achieve higher clock speeds.</p>
+                    <p>Finite Impulse Response (FIR) filters are inherently stable and offer linear phase. The output sequence <i>y[n]</i> is a weighted sum of the current and past input samples.</p>
+                    
+                    <div class="math-block">
+                        $$ y[n] = \sum_{k=0}^{M} b_k \cdot x[n-k] $$
+                    </div>
+                    
+                    <h3>Visualization: Moving Average Step Response</h3>
+                    <p>Below is a simulation of a 5-tap moving average filter processing a noisy step input. Notice the smoothing effect (red) on the raw signal (blue).</p>
+                    <canvas id="canvas-post-1" class="post-canvas"></canvas>
+
+                    <h3>Resource Optimization</h3>
+                    <p>By exploiting symmetry in coefficients ($b_k = b_{M-k}$), we can reduce multipliers by 50% using pre-adders.</p>
                     <pre>
-module fir_filter(
-    input clk,
-    input [15:0] data_in,
-    output [15:0] data_out
-);
-    // Implementation details hidden
-endmodule
+// Symmetric Pre-adder architecture
+always @(posedge clk) begin
+    sum_taps <= (data_in_head + data_in_tail);
+    mult_out <= sum_taps * coeff;
+end
                     </pre>
-                    <p>This implementation reduces lookup table usage by 15%.</p>
                 `
             },
             {
@@ -357,46 +382,71 @@ endmodule
                 category: "Power",
                 date: "2026-02-10",
                 readTime: "8 min",
-                content: `<p>Inverter-based renewable energy sources introduce significant Total Harmonic Distortion (THD). This study analyzes the impact of active filtering.</p>`
-            },
-            {
-                id: 3,
-                title: "Fast Fourier Transform: A Visual Guide",
-                category: "DSP",
-                date: "2026-01-28",
-                readTime: "12 min",
-                content: `<p>Understanding the butterfly algorithm is crucial for efficient FFT implementation in embedded C.</p>`
+                content: `
+                    <h3>Total Harmonic Distortion (THD)</h3>
+                    <p>Non-linear loads inject harmonics. In this analysis, we look at the impact of a significant 3rd harmonic component.</p>
+                    
+                    <div class="math-block">
+                         $$ V(t) = V_1 \sin(\omega t) + V_3 \sin(3\omega t) $$
+                    </div>
+                    
+                    <p>The THD is calculated as:</p>
+                    <div class="math-block">
+                        $$ THD = \frac{\sqrt{\sum_{n=2}^{\infty} V_n^2}}{V_1} $$
+                    </div>
+
+                    <h3>Waveform Analysis</h3>
+                    <p>The graph below plots a pure 50Hz sine wave (grey) against one with 20% 3rd harmonic injection (yellow). Note the "flat-topping" effect.</p>
+                    <canvas id="canvas-post-2" class="post-canvas"></canvas>
+                `
             },
             {
                 id: 4,
-                title: "MOSFET Gate Driver Design",
+                title: "RLC Transient Response & Damping",
                 category: "Power",
                 date: "2026-01-15",
                 readTime: "6 min",
-                content: `<p>Parasitic inductance in the gate loop can cause ringing. Here is how we mitigate it using snubber circuits.</p>`
+                content: `
+                    <h3>Gate Drive Ringing</h3>
+                    <p>Parasitic inductance in MOSFET gate loops forms an RLC circuit. The damping ratio $\zeta$ determines if the gate voltage rings (overshoots) or rises smoothly.</p>
+                    
+                    <div class="math-block">
+                        $$ \zeta = \frac{R}{2} \sqrt{\frac{C}{L}} $$
+                    </div>
+                    
+                    <h3>Underdamped Response Simulation</h3>
+                    <p>Visualizing the step response when $\zeta < 1$. The overshoot can inadvertently trigger the MOSFET or exceed $V_{GS}$ ratings.</p>
+                    <canvas id="canvas-post-4" class="post-canvas"></canvas>
+                `
+            },
+            {
+                id: 3,
+                title: "Fast Fourier Transform Logic",
+                category: "DSP",
+                date: "2026-01-28",
+                readTime: "12 min",
+                content: `<p>The Cooley-Tukey algorithm breaks a DFT of size N into two interleaved DFTs of size N/2. The core operation is the 'Butterfly':</p>
+                <div class="math-block">$$ X_k = E_k + W_N^k O_k $$</div>
+                <p>Where $W_N$ is the twiddle factor $e^{-j2\pi/N}$.</p>`
             },
             {
                 id: 5,
-                title: "SystemVerilog Assertions for Verification",
+                title: "SystemVerilog Assertions (SVA)",
                 category: "VLSI",
                 date: "2026-01-05",
                 readTime: "4 min",
-                content: `<p>Formal verification prevents costly silicon respins. Let's look at concurrent assertions.</p>`
-            },
-            {
-                id: 6,
-                title: "Kalman Filters in Drone Navigation",
-                category: "DSP",
-                date: "2025-12-20",
-                readTime: "10 min",
-                content: `<p>Sensor fusion between accelerometers and gyroscopes using Extended Kalman Filters.</p>`
+                content: `<p>Verifying a request-grant protocol:</p>
+                <pre>
+property req_grant;
+  @(posedge clk) req |-> ##[1:3] gnt;
+endproperty
+assert property(req_grant);
+                </pre>`
             }
         ];
 
         /**
-         * 2. STATE MANAGEMENT (The "Svelte-lite" Store)
-         * Instead of direct DOM manipulation everywhere, we update state, 
-         * and a listener updates the UI.
+         * 2. STATE MANAGEMENT 
          */
         const state = {
             posts: BLOG_DATA,
@@ -405,7 +455,6 @@ endmodule
             darkMode: false
         };
 
-        // DOM Elements
         const container = document.getElementById('posts-container');
         const filterBtns = document.querySelectorAll('.filter-group .btn');
         const searchInput = document.getElementById('search-input');
@@ -416,7 +465,6 @@ endmodule
          * 3. LOGIC & RENDER ENGINE
          */
         
-        // Filter Logic
         function getFilteredPosts() {
             return state.posts.filter(post => {
                 const matchesCategory = state.filter === 'all' || post.category === state.filter;
@@ -425,7 +473,6 @@ endmodule
             });
         }
 
-        // Render Function (Re-runs on state change)
         function render() {
             const displayPosts = getFilteredPosts();
             container.innerHTML = '';
@@ -438,7 +485,6 @@ endmodule
             displayPosts.forEach((post, index) => {
                 const card = document.createElement('article');
                 card.className = 'card';
-                // Add staggered animation delay based on index
                 card.style.animationDelay = `${index * 100}ms`;
                 
                 card.innerHTML = `
@@ -453,31 +499,160 @@ endmodule
                     </div>
                 `;
 
-                // Modal Click Event
                 card.addEventListener('click', () => openModal(post));
-                
-                // Add to DOM
                 container.appendChild(card);
             });
 
-            // Re-attach Intersection Observer to new elements
             observeElements();
         }
 
         /**
-         * 4. INTERSECTION OBSERVER (Scroll Animations)
-         * This is the mathematical approach to visibility.
+         * 4. WAVEFORM RENDERERS (Math Visualizations)
+         * This object holds the functions to draw graphs for specific posts.
          */
+        const postRenderers = {
+            // Post 1: FIR Filter Simulation
+            1: (canvasId) => {
+                const cvs = document.getElementById(canvasId);
+                if(!cvs) return;
+                const ctx = cvs.getContext('2d');
+                cvs.width = cvs.clientWidth;
+                cvs.height = 250;
+                const w = cvs.width, h = cvs.height;
+
+                // Data Generation
+                const points = 100;
+                const input = new Array(points).fill(0).map((_, i) => (i > 20 && i < 60) ? 0.8 + Math.random()*0.2 : Math.random()*0.1);
+                
+                // Moving Average (5-tap)
+                const output = [];
+                for(let i=0; i<points; i++) {
+                    let sum = 0;
+                    for(let k=0; k<5; k++) {
+                        if(i-k >= 0) sum += input[i-k];
+                    }
+                    output.push(sum/5);
+                }
+
+                // Drawing
+                ctx.clearRect(0,0,w,h);
+                
+                // Draw Input (Blue)
+                ctx.strokeStyle = '#0066cc';
+                ctx.beginPath();
+                for(let i=0; i<points; i++) {
+                    const x = (i/points) * w;
+                    const y = h - (input[i] * h * 0.8) - 10;
+                    i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+                }
+                ctx.stroke();
+
+                // Draw Output (Red)
+                ctx.strokeStyle = '#ff3366';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                for(let i=0; i<points; i++) {
+                    const x = (i/points) * w;
+                    const y = h - (output[i] * h * 0.8) - 10;
+                    i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+                }
+                ctx.stroke();
+            },
+
+            // Post 2: Harmonic Distortion
+            2: (canvasId) => {
+                const cvs = document.getElementById(canvasId);
+                if(!cvs) return;
+                const ctx = cvs.getContext('2d');
+                cvs.width = cvs.clientWidth;
+                cvs.height = 250;
+                const w = cvs.width, h = cvs.height;
+                
+                ctx.clearRect(0,0,w,h);
+                const cy = h/2;
+
+                // Draw Pure Sine (Grey, dashed)
+                ctx.strokeStyle = '#555';
+                ctx.setLineDash([5, 5]);
+                ctx.beginPath();
+                for(let x=0; x<w; x++) {
+                    const t = (x/w) * Math.PI * 4; // 2 cycles
+                    const y = cy + Math.sin(t) * 80;
+                    x===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+                }
+                ctx.stroke();
+
+                // Draw Distorted (Yellow)
+                ctx.setLineDash([]);
+                ctx.strokeStyle = '#ffcc00';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                for(let x=0; x<w; x++) {
+                    const t = (x/w) * Math.PI * 4;
+                    // Fundamental + 3rd Harmonic (20%)
+                    const y = cy + (Math.sin(t) * 80) + (Math.sin(3*t) * 16); 
+                    x===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+                }
+                ctx.stroke();
+            },
+
+            // Post 4: Underdamped RLC
+            4: (canvasId) => {
+                const cvs = document.getElementById(canvasId);
+                if(!cvs) return;
+                const ctx = cvs.getContext('2d');
+                cvs.width = cvs.clientWidth;
+                cvs.height = 250;
+                const w = cvs.width, h = cvs.height;
+
+                ctx.clearRect(0,0,w,h);
+                
+                // Draw Step Target
+                ctx.strokeStyle = '#444';
+                ctx.setLineDash([5,5]);
+                ctx.beginPath();
+                ctx.moveTo(0, h-50);
+                ctx.lineTo(20, h-50);
+                ctx.lineTo(20, 50);
+                ctx.lineTo(w, 50);
+                ctx.stroke();
+
+                // Draw Response
+                ctx.setLineDash([]);
+                ctx.strokeStyle = '#00cc66'; // Green
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                
+                for(let x=0; x<w; x++) {
+                    if (x < 20) {
+                        ctx.lineTo(x, h-50);
+                        continue;
+                    }
+                    // Underdamped Physics: y(t) = 1 - e^(-zeta*wn*t) * ...
+                    const t = (x-20) * 0.15;
+                    const decay = Math.exp(-0.1 * t);
+                    const osc = Math.cos(t);
+                    const val = 1 - (decay * osc);
+                    
+                    const y = (h-50) - (val * (h-100)); // Scale to canvas
+                    ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+            }
+        };
+
+        // --- OBSERVERS & HANDLERS ---
+
         const observerOptions = {
-            threshold: 0.1, // Trigger when 10% of item is visible
-            rootMargin: "0px 0px -50px 0px" // Offset the trigger point slightly up
+            threshold: 0.1,
+            rootMargin: "0px 0px -50px 0px"
         };
 
         const observer = new IntersectionObserver((entries) => {
             entries.forEach(entry => {
                 if (entry.isIntersecting) {
                     entry.target.classList.add('animate-in');
-                    observer.unobserve(entry.target); // Only animate once
+                    observer.unobserve(entry.target);
                 }
             });
         }, observerOptions);
@@ -487,32 +662,25 @@ endmodule
             cards.forEach(card => observer.observe(card));
         }
 
-        /**
-         * 5. EVENT HANDLERS
-         */
-        
-        // Filter Buttons
         filterBtns.forEach(btn => {
             btn.addEventListener('click', (e) => {
-                // UI Update
                 filterBtns.forEach(b => b.classList.remove('active'));
                 e.target.classList.add('active');
-                
-                // State Update
                 state.filter = e.target.dataset.filter;
                 render();
             });
         });
 
-        // Search Input
         searchInput.addEventListener('input', (e) => {
             state.search = e.target.value;
             render();
         });
 
-        // Modal Logic
+        // MODAL LOGIC (Enhanced for Canvas)
         function openModal(post) {
             const modalBody = document.getElementById('modal-body');
+            
+            // 1. Inject HTML Content
             modalBody.innerHTML = `
                 <h2 style="font-size: 2rem; margin-bottom: 0.5rem; color: var(--accent-primary)">${post.title}</h2>
                 <p class="mono" style="color: var(--text-muted); margin-bottom: 2rem;">
@@ -522,34 +690,35 @@ endmodule
                     ${post.content}
                 </div>
             `;
+            
             modal.classList.add('open');
-            document.body.style.overflow = 'hidden'; // Prevent background scrolling
+            document.body.style.overflow = 'hidden';
+
+            // 2. Trigger Canvas Render if it exists
+            const renderer = postRenderers[post.id];
+            if (renderer) {
+                // Wait for DOM paint
+                requestAnimationFrame(() => {
+                    renderer(`canvas-post-${post.id}`);
+                });
+            }
         }
 
-        document.querySelector('.close-modal').addEventListener('click', () => {
+        document.querySelector('.close-modal').addEventListener('click', closeModal);
+        modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+
+        function closeModal() {
             modal.classList.remove('open');
             document.body.style.overflow = 'auto';
-        });
+        }
 
-        // Close on clicking overlay
-        modal.addEventListener('click', (e) => {
-            if (e.target === modal) {
-                modal.classList.remove('open');
-                document.body.style.overflow = 'auto';
-            }
-        });
-
-        // Dark Mode Logic
         themeBtn.addEventListener('click', () => {
             state.darkMode = !state.darkMode;
             document.documentElement.setAttribute('data-theme', state.darkMode ? 'dark' : 'light');
             themeBtn.textContent = state.darkMode ? "Light Mode" : "Dark Mode";
         });
 
-        /**
-         * 6. CANVAS ANIMATION (The "Oscilloscope")
-         * A sine wave animation to add EE flair.
-         */
+        // --- OSCILLOSCOPE HEADER ---
         const canvas = document.getElementById('oscilloscope-canvas');
         const ctx = canvas.getContext('2d');
         let phase = 0;
@@ -564,8 +733,6 @@ endmodule
         function animate() {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             ctx.beginPath();
-            
-            // Theme-aware color
             const color = getComputedStyle(document.documentElement).getPropertyValue('--accent-primary').trim();
             ctx.strokeStyle = color;
             ctx.lineWidth = 2;
@@ -576,19 +743,15 @@ endmodule
             const frequency = 0.02;
 
             for (let x = 0; x < width; x++) {
-                // Math: y = A * sin(kx + phase)
                 const y = height / 2 + amplitude * Math.sin(x * frequency + phase);
                 ctx.lineTo(x, y);
             }
-            
             ctx.stroke();
-            phase += 0.05; // Speed of animation
+            phase += 0.05;
             
-            // Update Footer Stat
             if(Math.floor(phase * 10) % 10 === 0) {
                 document.getElementById('phase-val').innerText = (phase % (2*Math.PI)).toFixed(2);
             }
-
             requestAnimationFrame(animate);
         }
         animate();
